@@ -1,0 +1,5 @@
+{
+  "name": "Mi chatbot",
+  "description": "Un chatbot que responde solo con los documentos de la carpeta datos.",
+  "requestFramePermissions": []
+}

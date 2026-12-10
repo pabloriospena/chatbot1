@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi chatbot — Arrendamientos Horizonte</title>
+  <meta name="description" content="Asistente virtual para agencia de arrendamientos y consola de evaluación técnica del modelo con matriz de confusión, métricas por clase y comparación de versiones.">
+  <meta property="og:title" content="Mi chatbot — Arrendamientos Horizonte">
+  <meta property="og:description" content="Asistente virtual de arrendamientos y evaluación técnica reproducible del modelo.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased selection:bg-teal-100 selection:text-teal-900">
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Backdrop móvil -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden" aria-hidden="true"></div>
+
+    <!-- Barra lateral -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full transition-transform duration-200 lg:static lg:translate-x-0 shrink-0">
+      <div class="h-16 px-5 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-teal-700 text-white flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5z" />
+            </svg>
+          </div>
+          <span class="font-display font-bold text-base tracking-tight text-slate-900 whitespace-nowrap truncate">Horizonte Arriendos</span>
+        </div>
+        <button id="btn-close-sidebar" type="button" class="lg:hidden p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100" aria-label="Cerrar menú">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <nav class="p-3 space-y-1 border-b border-slate-200" aria-label="Navegación principal">
+        <button type="button" data-view="chat" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 bg-teal-50 text-teal-900">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6 3.5-3H19a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14z" />
+          </svg>
+          <span>Asistente de chat</span>
+        </button>
+        <button type="button" data-view="evaluacion" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M7 16V9m5 7V5m5 11v-4" />
+          </svg>
+          <span>Evaluación técnica</span>
+        </button>
+        <button type="button" data-view="documentos" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14 3v5h5" />
+          </svg>
+          <span>Base documental</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-b border-slate-200 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <label for="chat-version-select" class="text-xs font-medium text-slate-600">Modelo clasificador activo</label>
+          <span id="sidebar-accuracy-summary" class="font-mono text-xs text-slate-500 tabular-nums">—</span>
+        </div>
+        <select id="chat-version-select" class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600">
+          <option value="v4">v4 · class_weight: balanced</option>
+          <option value="v3">v3 · palabras y pares</option>
+          <option value="v2">v2 · C = 10 (unigramas)</option>
+          <option value="v1">v1 · base (C = 1)</option>
+        </select>
+        <p id="sidebar-version-explain" class="text-xs text-slate-600 leading-relaxed"></p>
+      </div>
+
+      <div class="p-4 flex-1 overflow-y-auto space-y-3">
+        <p class="text-xs font-medium text-slate-500">Consultas rápidas de prueba</p>
+        <div id="sidebar-prompts" class="space-y-1.5"></div>
+      </div>
+
+      <div class="p-4 border-t border-slate-200 text-xs text-slate-500">
+        <p class="leading-relaxed">Arrendamientos Horizonte · 6 documentos en <code class="font-mono text-slate-700">datos/</code></p>
+      </div>
+    </aside>
+
+    <!-- Área principal -->
+    <div class="flex-1 flex flex-col min-w-0 min-h-screen">
+      <!-- Top Bar Contract -->
+      <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-20 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="btn-open-sidebar" type="button" class="lg:hidden p-2 -ml-2 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900" aria-label="Abrir menú">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          <h1 id="header-title" class="font-display text-base sm:text-lg font-semibold text-slate-900 truncate">Asistente de Arrendamientos</h1>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <button id="btn-header-action" type="button" class="h-10 px-4 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0">
+            Nueva conversación
+          </button>
+        </div>
+      </header>
+
+      <!-- Vista 1: Chatbot -->
+      <main id="view-chat" class="flex-1 flex flex-col max-w-4xl w-full mx-auto px-4 sm:px-6 py-5 min-h-0">
+        <!-- Franja informativa del modelo activo en el chat -->
+        <div id="chat-model-banner" class="mb-4 bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-medium text-slate-900">
+              Usando modelo <span id="chat-banner-version" class="font-mono font-semibold">v4</span>
+              <span class="text-slate-300 mx-1.5" aria-hidden="true">·</span>
+              <span id="chat-banner-cambio" class="text-slate-600 font-normal">cargando configuración...</span>
+            </p>
+            <p id="chat-banner-desc" class="text-xs text-slate-500 mt-0.5 leading-relaxed"></p>
+          </div>
+          <button id="btn-go-eval-from-chat" type="button" class="h-8 px-3 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0 self-start sm:self-center">
+            Ver evaluación técnica
+          </button>
+        </div>
+
+        <div id="chat-empty-state" class="flex-1 flex flex-col justify-center py-6 space-y-6">
+          <div class="max-w-2xl space-y-2">
+            <h2 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 text-balance">
+              Consulta todo sobre contratos, pagos, reparaciones y entregas
+            </h2>
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+              Cada respuesta muestra qué clase predijo el modelo, qué palabras o pares de palabras detectó y de qué documento extrajo la respuesta.
+            </p>
+          </div>
+          <div id="starter-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div id="chat-log" class="flex-1 overflow-y-auto space-y-5 pb-4 hidden" role="log" aria-live="polite"></div>
+
+        <form id="chat-form" class="mt-auto pt-3 border-t border-slate-200 bg-slate-50">
+          <div class="bg-white border border-slate-200 rounded-xl p-2 flex items-end gap-2 focus-within:ring-2 focus-within:ring-teal-600 focus-within:border-teal-600">
+            <label for="chat-input" class="sr-only">Escribe tu pregunta sobre arrendamientos</label>
+            <textarea
+              id="chat-input"
+              rows="1"
+              maxlength="500"
+              placeholder="Pregunta sobre requisitos, canon, mora, reparaciones o entrega del inmueble..."
+              class="flex-1 resize-none bg-transparent px-2.5 py-2 text-sm sm:text-base text-slate-900 placeholder:text-slate-400 focus:outline-none max-h-36"
+              required
+            ></textarea>
+            <button
+              id="chat-submit"
+              type="submit"
+              class="h-10 px-5 rounded-lg bg-teal-700 hover:bg-teal-800 disabled:opacity-50 text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0 flex items-center gap-2"
+            >
+              <span>Enviar</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+          <div class="flex items-center justify-between mt-2 px-1 text-xs text-slate-500">
+            <span>Responde solo con los documentos de la agencia · Haz clic en «Cómo lo clasificó» en cualquier respuesta</span>
+            <span id="char-counter" class="font-mono tabular-nums">0 / 500</span>
+          </div>
+        </form>
+      </main>
+
+      <!-- Vista 2: Evaluación Técnica -->
+      <section id="view-evaluacion" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-8">
+        <!-- Encabezado y selector de versión -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-900">Evaluación técnica del clasificador</h2>
+            <p class="text-sm text-slate-600 mt-1">Guía completa de clase: pipeline sin fuga de datos, métricas por clase, matriz de confusión, ablación v1–v4 y trazabilidad.</p>
+          </div>
+          <div id="version-tabs" class="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg self-start shrink-0" role="tablist" aria-label="Versión evaluada"></div>
+        </div>
+
+        <!-- Explicación del modelo seleccionado -->
+        <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <p class="text-xs font-medium text-teal-800">Qué hace el clasificador seleccionado (<span id="explain-version-id" class="font-mono">v4</span>)</p>
+              <h3 id="explain-version-cambio" class="font-display text-base font-semibold text-slate-900 mt-0.5">—</h3>
+            </div>
+            <span id="explain-version-params" class="font-mono text-xs text-slate-500 tabular-nums"></span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
+            <div class="space-y-1">
+              <p class="text-xs font-medium text-slate-500">Mecánica matemática e implementación</p>
+              <p id="explain-version-quehace" class="text-slate-700 leading-relaxed"></p>
+            </div>
+            <div class="space-y-1">
+              <p class="text-xs font-medium text-slate-500">Qué demuestra este experimento</p>
+              <p id="explain-version-leccion" class="text-slate-700 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPIs -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-1">
+            <p class="text-xs font-medium text-slate-500">Exactitud global (aciertos / total)</p>
+            <p id="kpi-exactitud" class="font-display text-2xl font-bold text-slate-900 font-mono tabular-nums">—</p>
+            <p id="kpi-aciertos-texto" class="text-xs text-slate-600">Cargando...</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-1">
+            <p class="text-xs font-medium text-slate-500">F1 macro (promedio simple por clase)</p>
+            <p id="kpi-f1-macro" class="font-display text-2xl font-bold text-slate-900 font-mono tabular-nums">—</p>
+            <p class="text-xs text-slate-600">Castiga fallos en cualquier clase</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-1">
+            <p class="text-xs font-medium text-slate-500">Exhaustividad «Terminación»</p>
+            <p id="kpi-recall-critica" class="font-display text-2xl font-bold text-slate-900 font-mono tabular-nums">—</p>
+            <p id="kpi-recall-sub" class="text-xs text-slate-600">Clase minoritaria crítica</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-1">
+            <p class="text-xs font-medium text-slate-500">Partición sin fuga de datos</p>
+            <p id="kpi-particion" class="font-display text-2xl font-bold text-slate-900 font-mono tabular-nums">—</p>
+            <p id="kpi-semilla" class="text-xs text-slate-600">Semilla fija</p>
+          </div>
+        </div>
+
+        <!-- Arquitectura del pipeline en 4 pasos -->
+        <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div>
+            <h3 class="font-display text-base font-semibold text-slate-900">Cómo funciona el pipeline de principio a fin</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Flujo real implementado en JavaScript puro, desde la pregunta cruda hasta el enrutamiento al documento correcto.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs leading-relaxed">
+            <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+              <p class="font-display font-semibold text-slate-900">01. Normalización y raíces</p>
+              <p class="text-slate-600">Convierte a minúsculas, quita tildes, elimina palabras vacías (<em>de, la, para</em>) y recorta términos a 6 letras para unificar variantes (<em>devolucion / devolver</em>).</p>
+            </div>
+            <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+              <p class="font-display font-semibold text-slate-900">02. TF-IDF solo en entrenamiento</p>
+              <p class="text-slate-600">Calcula el vocabulario e IDF usando únicamente los 132 mensajes de entrenamiento (cero fuga de validación) y normaliza cada vector a longitud L2 = 1.</p>
+            </div>
+            <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+              <p class="font-display font-semibold text-slate-900">03. Regresión Softmax + Adam</p>
+              <p class="text-slate-600">Optimiza una matriz de pesos por clase durante 260 épocas deterministas con regularización L2 (<code class="font-mono">0,025/C</code>) y pesos por clase opcionales.</p>
+            </div>
+            <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+              <p class="font-display font-semibold text-slate-900">04. Enrutamiento híbrido BM25</p>
+              <p class="text-slate-600">La clase predicha prioriza el archivo correspondiente en <code class="font-mono">datos/</code>, mientras BM25 selecciona los párrafos exactos o rechaza consultas fuera de alcance.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- A · El promedio y métricas por clase -->
+        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h3 class="font-display text-base font-semibold text-slate-900">A · El promedio frente al detalle por clase (<span id="tabla-clases-version">v4</span>)</h3>
+              <p id="clases-lectura" class="text-xs text-slate-600 mt-0.5">El promedio global puede verse bien mientras una clase minoritaria falla. Revisa precisión y exhaustividad por separado.</p>
+            </div>
+            <span id="tabla-clases-resumen" class="font-mono text-xs text-slate-600 tabular-nums shrink-0"></span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-600">
+                <tr>
+                  <th class="px-5 py-3">Clase (validación)</th>
+                  <th class="px-4 py-3 text-right">Mensajes reales</th>
+                  <th class="px-4 py-3 text-right">Predichos</th>
+                  <th class="px-4 py-3 text-right">Precisión</th>
+                  <th class="px-4 py-3 text-right">Exhaustividad</th>
+                  <th class="px-5 py-3 text-right">F1</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-clases-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- B · Matriz de confusión + Inspector de clasificaciones malas -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          <div class="xl:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 space-y-1">
+              <h3 class="font-display text-base font-semibold text-slate-900">B · Matriz de confusión: ¿dónde van las clasificaciones malas?</h3>
+              <p class="text-xs text-slate-500">Filas = clase real · Columnas = predicción del modelo. Haz clic en cualquier celda con errores para ver los mensajes exactos.</p>
+              <p id="matriz-lectura" class="text-xs text-slate-700 pt-1"></p>
+            </div>
+            <div class="p-4 overflow-x-auto">
+              <table id="matriz-confusion" class="w-full border-collapse text-xs"></table>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center gap-4 text-xs text-slate-600">
+              <span>Diagonal: aciertos correctos (Real = Predicho)</span>
+              <span aria-hidden="true">·</span>
+              <span>Fuera de diagonal: errores que muestran qué temas se confunden entre sí</span>
+            </div>
+          </div>
+
+          <div class="xl:col-span-5 bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <h3 id="inspector-titulo" class="font-display text-base font-semibold text-slate-900 truncate">Clasificaciones erróneas</h3>
+                <p id="inspector-subtitulo" class="text-xs text-slate-500 mt-0.5">Mensajes que el modelo envió a otra clase</p>
+              </div>
+              <button id="btn-reset-inspector" type="button" class="hidden h-8 px-3 rounded-md border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0">
+                Ver todos los errores
+              </button>
+            </div>
+            <div id="inspector-lista" class="divide-y divide-slate-100 max-h-[420px] overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- C · Cuatro versiones, un solo cambio entre cada una -->
+        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200">
+            <h3 class="font-display text-base font-semibold text-slate-900">C · Cuatro versiones, un solo cambio entre cada una</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Ablación controlada: cambiar un único hiperparámetro por versión permite atribuir exactamente la mejora o caída del rendimiento. Haz clic en una fila para inspeccionarla.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-600">
+                <tr>
+                  <th class="px-5 py-3">Versión</th>
+                  <th class="px-4 py-3">Único cambio respecto a la anterior</th>
+                  <th class="px-4 py-3">Efecto observado</th>
+                  <th class="px-4 py-3 text-right">Aciertos (val.)</th>
+                  <th class="px-4 py-3 text-right">Exhaustividad «Terminación»</th>
+                  <th class="px-5 py-3 text-right">F1 Macro</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-versiones-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Probador interactivo entre versiones -->
+        <div class="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
+          <div>
+            <h3 class="font-display text-base font-semibold text-slate-900">Probar una consulta en las cuatro versiones</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Escribe cualquier pregunta para observar en vivo cómo cambian la clase predicha, la confianza y los tokens/bigramas de v1 a v4.</p>
+          </div>
+          <form id="probe-form" class="flex flex-col sm:flex-row gap-2.5">
+            <label for="probe-input" class="sr-only">Consulta de prueba</label>
+            <input id="probe-input" type="text" maxlength="300" placeholder="Ej: Quiero entregar el apartamento antes del año, ¿cuánto debo pagar?" class="flex-1 h-10 px-3.5 rounded-lg border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-600" required>
+            <button type="submit" class="h-10 px-5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium whitespace-nowrap shrink-0">
+              Evaluar consulta
+            </button>
+          </form>
+          <div id="probe-results" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 hidden"></div>
+        </div>
+
+        <!-- D · Glosario de métricas -->
+        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200">
+            <h3 class="font-display text-base font-semibold text-slate-900">D · Qué mide cada calificación técnica (con ejemplo vivo de <span id="glosario-version">v4</span>)</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-600">
+                <tr>
+                  <th class="px-5 py-3">Métrica</th>
+                  <th class="px-4 py-3">Pregunta que responde</th>
+                  <th class="px-4 py-3">Cálculo</th>
+                  <th class="px-5 py-3">Ejemplo en esta versión</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-glosario-body" class="divide-y divide-slate-100 text-slate-700"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- E · Trazabilidad y reproducibilidad -->
+        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h3 class="font-display text-base font-semibold text-slate-900">E · Registro de reproducibilidad y artefactos (<span id="trazabilidad-version">v4</span>)</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Qué guarda cada ejecución para que otra persona pueda auditar o repetir exactamente el resultado.</p>
+            </div>
+            <button id="btn-export-artifact" type="button" class="h-9 px-4 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-medium whitespace-nowrap shrink-0">
+              Descargar artefacto JSON
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 border-b border-slate-200 text-xs font-medium text-slate-600">
+                <tr>
+                  <th class="px-5 py-3">Qué guarda</th>
+                  <th class="px-4 py-3">Para qué sirve</th>
+                  <th class="px-5 py-3">Evidencia capturada en esta ejecución</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-trazabilidad-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- F · Explicación detallada para clase: Exactitud, F1, C, Bigramas y Weight Balanced N/(K·Nc) -->
+        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div>
+              <h3 class="font-display text-base font-semibold text-slate-900">F · Fundamentos detallados: Exactitud, F1, Bigramas, C y <code class="font-mono text-sm">class_weight: balanced</code></h3>
+              <p class="text-xs text-slate-500 mt-0.5">Explicación matemática e intuitiva paso a paso sobre los datos reales de este proyecto.</p>
+            </div>
+            <div id="concept-tabs" class="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg self-start shrink-0" role="tablist" aria-label="Temas teóricos"></div>
+          </div>
+          <div id="concept-content" class="p-5 sm:p-6 space-y-6"></div>
+        </div>
+      </section>
+
+      <!-- Vista 3: Base documental -->
+      <section id="view-documentos" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <div>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-900">Base documental de Arrendamientos Horizonte</h2>
+          <p class="text-sm text-slate-600 mt-1">Documentos reales en la carpeta <code class="font-mono text-slate-800">datos/</code> usados para responder las consultas del chat.</p>
+        </div>
+        <div id="documentos-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

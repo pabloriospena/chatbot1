@@ -1,0 +1,8 @@
+{
+  "name": "mi-chatbot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "evaluar": "node evaluar.mjs"
+  }
+}
